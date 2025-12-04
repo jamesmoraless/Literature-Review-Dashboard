@@ -4,6 +4,7 @@ import Layout from './components/Layout';
 import Dashboard from './pages/Dashboard';
 import StudyList from './pages/StudyList';
 import StudyDetail from './pages/StudyDetail';
+import ReviewMode from './pages/ReviewMode';
 
 function App() {
   return (
@@ -15,6 +16,7 @@ function App() {
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/studies" element={<StudyList />} />
             <Route path="/study/:id" element={<StudyDetail />} />
+            <Route path="/review" element={<ReviewMode />} />
           </Routes>
         </Layout>
       </StudyProvider>

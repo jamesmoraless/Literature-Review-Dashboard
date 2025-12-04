@@ -1,13 +1,52 @@
 import React from 'react';
 import { useStudies } from '../context/StudyContext';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend, BarChart, Bar, XAxis, YAxis, CartesianGrid } from 'recharts';
-import { CheckCircle, XCircle, HelpCircle, FileText } from 'lucide-react';
+import { CheckCircle, XCircle, HelpCircle, FileText, Download } from 'lucide-react';
 
 const Dashboard: React.FC = () => {
     const { studies, loading, error } = useStudies();
 
     if (loading) return <div className="p-8">Loading studies...</div>;
     if (error) return <div className="p-8 text-red-500">{error}</div>;
+
+    const handleExportJSON = () => {
+        const dataStr = JSON.stringify(studies, null, 2);
+        const blob = new Blob([dataStr], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "screening_results_export.json";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    };
+
+    const handleExportCSV = () => {
+        // Simple CSV export of main fields
+        const headers = ["study_id", "title", "decision", "confidence", "rationale"];
+        const csvContent = [
+            headers.join(","),
+            ...studies.map(s => {
+                const row = [
+                    s.study_id,
+                    `"${s.title.replace(/"/g, '""')}"`, // Escape quotes
+                    s.decision,
+                    s.confidence,
+                    `"${s.rationale.replace(/"/g, '""')}"`
+                ];
+                return row.join(",");
+            })
+        ].join("\n");
+
+        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "screening_results_export.csv";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    };
 
     const totalStudies = studies.length;
     const included = studies.filter(s => s.decision === 'include').length;
@@ -41,7 +80,25 @@ const Dashboard: React.FC = () => {
 
     return (
         <div className="space-y-6">
-            <h1 className="text-3xl font-bold text-gray-800">Dashboard Overview</h1>
+            <div className="flex justify-between items-center">
+                <h1 className="text-3xl font-bold text-gray-800">Dashboard Overview</h1>
+                <div className="flex space-x-2">
+                    <button
+                        onClick={handleExportJSON}
+                        className="flex items-center space-x-2 px-4 py-2 bg-gray-800 text-white rounded-lg hover:bg-gray-700 transition-colors"
+                    >
+                        <Download size={18} />
+                        <span>Export JSON</span>
+                    </button>
+                    <button
+                        onClick={handleExportCSV}
+                        className="flex items-center space-x-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+                    >
+                        <Download size={18} />
+                        <span>Export CSV</span>
+                    </button>
+                </div>
+            </div>
 
             {/* Stats Cards */}
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6">

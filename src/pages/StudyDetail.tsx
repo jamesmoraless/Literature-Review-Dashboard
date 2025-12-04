@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useStudies } from '../context/StudyContext';
 import { ArrowLeft, CheckCircle, XCircle, HelpCircle } from 'lucide-react';
@@ -7,11 +7,32 @@ import type { Dimension } from '../types/study';
 const StudyDetail: React.FC = () => {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
-    const { studies, loading } = useStudies();
-
-    if (loading) return <div className="p-8">Loading...</div>;
+    const { studies, loading, updateStudyDecision } = useStudies();
 
     const study = studies.find(s => s.study_id === decodeURIComponent(id || ''));
+
+    // Keyboard shortcuts
+    useEffect(() => {
+        const handleKeyPress = (e: KeyboardEvent) => {
+            if (!study) return;
+
+            // Ignore if typing in an input
+            if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+
+            if (e.key.toLowerCase() === 'i') {
+                updateStudyDecision(study.study_id, 'include');
+            } else if (e.key.toLowerCase() === 'e') {
+                updateStudyDecision(study.study_id, 'exclude');
+            } else if (e.key.toLowerCase() === 'u') {
+                updateStudyDecision(study.study_id, 'uncertain');
+            }
+        };
+
+        window.addEventListener('keydown', handleKeyPress);
+        return () => window.removeEventListener('keydown', handleKeyPress);
+    }, [study, updateStudyDecision]);
+
+    if (loading) return <div className="p-8">Loading...</div>;
 
     if (!study) {
         return (
@@ -97,9 +118,36 @@ const StudyDetail: React.FC = () => {
                         <span className="text-sm font-mono text-gray-500">{study.study_id}</span>
                         <h1 className="text-2xl font-bold text-gray-900 mt-1">{study.title}</h1>
                     </div>
-                    <div className={`px-4 py-2 rounded-full flex items-center space-x-2 border ${getDecisionColor(study.decision)}`}>
-                        {getDecisionIcon(study.decision)}
-                        <span className="font-bold uppercase">{study.decision}</span>
+
+                    <div className="flex items-center space-x-4">
+                        <div className={`px-4 py-2 rounded-full flex items-center space-x-2 border ${getDecisionColor(study.decision)}`}>
+                            {getDecisionIcon(study.decision)}
+                            <span className="font-bold uppercase">{study.decision}</span>
+                        </div>
+
+                        <div className="flex space-x-2">
+                            <button
+                                onClick={() => updateStudyDecision(study.study_id, 'include')}
+                                className={`px-3 py-2 text-sm rounded border transition-colors ${study.decision === 'include' ? 'bg-green-600 text-white border-green-600' : 'bg-white text-gray-600 hover:bg-green-50'}`}
+                                title="Press 'I'"
+                            >
+                                Include
+                            </button>
+                            <button
+                                onClick={() => updateStudyDecision(study.study_id, 'exclude')}
+                                className={`px-3 py-2 text-sm rounded border transition-colors ${study.decision === 'exclude' ? 'bg-red-600 text-white border-red-600' : 'bg-white text-gray-600 hover:bg-red-50'}`}
+                                title="Press 'E'"
+                            >
+                                Exclude
+                            </button>
+                            <button
+                                onClick={() => updateStudyDecision(study.study_id, 'uncertain')}
+                                className={`px-3 py-2 text-sm rounded border transition-colors ${study.decision === 'uncertain' ? 'bg-yellow-500 text-white border-yellow-500' : 'bg-white text-gray-600 hover:bg-yellow-50'}`}
+                                title="Press 'U'"
+                            >
+                                Uncertain
+                            </button>
+                        </div>
                     </div>
                 </div>
 

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useStudies } from '../context/StudyContext';
 import { Link } from 'react-router-dom';
 import { Search, Filter, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -7,7 +7,7 @@ import type { Decision } from '../types/study';
 const ITEMS_PER_PAGE = 50;
 
 const StudyList: React.FC = () => {
-    const { studies, loading, error } = useStudies();
+    const { studies, loading, error, updateStudyDecision } = useStudies();
     const [searchTerm, setSearchTerm] = useState('');
     const [decisionFilter, setDecisionFilter] = useState<Decision | 'all'>('all');
     const [currentPage, setCurrentPage] = useState(1);
@@ -28,7 +28,7 @@ const StudyList: React.FC = () => {
     );
 
     // Reset page when filters change
-    React.useEffect(() => {
+    useEffect(() => {
         setCurrentPage(1);
     }, [searchTerm, decisionFilter]);
 
@@ -71,28 +71,59 @@ const StudyList: React.FC = () => {
             <div className="flex-1 overflow-auto space-y-4 pb-4">
                 {paginatedStudies.length > 0 ? (
                     paginatedStudies.map((study) => (
-                        <Link
-                            key={study.study_id}
-                            to={`/study/${encodeURIComponent(study.study_id)}`}
-                            className="block p-4 bg-white rounded-lg border hover:shadow-md transition-shadow"
-                        >
-                            <div className="flex justify-between items-start">
-                                <div>
-                                    <span className="text-xs font-mono text-gray-500">{study.study_id}</span>
-                                    <h3 className="font-semibold text-gray-800 line-clamp-1">{study.title}</h3>
+                        <div key={study.study_id} className="bg-white rounded-lg border hover:shadow-md transition-shadow">
+                            <Link
+                                to={`/study/${encodeURIComponent(study.study_id)}`}
+                                className="block p-4"
+                            >
+                                <div className="flex justify-between items-start">
+                                    <div>
+                                        <span className="text-xs font-mono text-gray-500">{study.study_id}</span>
+                                        <h3 className="font-semibold text-gray-800 line-clamp-1">{study.title}</h3>
+                                    </div>
+                                    <span className={`px-2 py-1 rounded-full text-xs font-medium capitalize
+                    ${study.decision === 'include' ? 'bg-green-100 text-green-700' :
+                                            study.decision === 'exclude' ? 'bg-red-100 text-red-700' :
+                                                'bg-yellow-100 text-yellow-700'}`}>
+                                        {study.decision}
+                                    </span>
                                 </div>
-                                <span className={`px-2 py-1 rounded-full text-xs font-medium capitalize
-                  ${study.decision === 'include' ? 'bg-green-100 text-green-700' :
-                                        study.decision === 'exclude' ? 'bg-red-100 text-red-700' :
-                                            'bg-yellow-100 text-yellow-700'}`}>
-                                    {study.decision}
-                                </span>
+                                <div className="mt-2 flex items-center space-x-4 text-sm text-gray-500">
+                                    <span>Confidence: {(study.confidence * 100).toFixed(0)}%</span>
+                                    <span className="truncate max-w-md">{study.rationale}</span>
+                                </div>
+                            </Link>
+
+                            <div className="px-4 pb-4 flex space-x-2">
+                                <button
+                                    onClick={(e) => {
+                                        e.preventDefault();
+                                        updateStudyDecision(study.study_id, 'include');
+                                    }}
+                                    className={`px-3 py-1 text-xs rounded border transition-colors ${study.decision === 'include' ? 'bg-green-600 text-white border-green-600' : 'bg-white text-gray-600 hover:bg-green-50'}`}
+                                >
+                                    Include
+                                </button>
+                                <button
+                                    onClick={(e) => {
+                                        e.preventDefault();
+                                        updateStudyDecision(study.study_id, 'exclude');
+                                    }}
+                                    className={`px-3 py-1 text-xs rounded border transition-colors ${study.decision === 'exclude' ? 'bg-red-600 text-white border-red-600' : 'bg-white text-gray-600 hover:bg-red-50'}`}
+                                >
+                                    Exclude
+                                </button>
+                                <button
+                                    onClick={(e) => {
+                                        e.preventDefault();
+                                        updateStudyDecision(study.study_id, 'uncertain');
+                                    }}
+                                    className={`px-3 py-1 text-xs rounded border transition-colors ${study.decision === 'uncertain' ? 'bg-yellow-500 text-white border-yellow-500' : 'bg-white text-gray-600 hover:bg-yellow-50'}`}
+                                >
+                                    Uncertain
+                                </button>
                             </div>
-                            <div className="mt-2 flex items-center space-x-4 text-sm text-gray-500">
-                                <span>Confidence: {(study.confidence * 100).toFixed(0)}%</span>
-                                <span className="truncate max-w-md">{study.rationale}</span>
-                            </div>
-                        </Link>
+                        </div>
                     ))
                 ) : (
                     <div className="flex items-center justify-center h-64 text-gray-500">
